@@ -178,7 +178,7 @@ def fake_orchestrator(fake_db, fake_cache):
 
 @pytest.fixture
 def app(fake_db, fake_cache, fake_orchestrator):
-    """Create a FastAPI app with mocked dependencies."""
+    """Create a FastAPI app with mocked dependencies (no rate limiting)."""
     test_app = FastAPI()
     test_app.include_router(router)
     test_app.dependency_overrides[get_db] = lambda: fake_db

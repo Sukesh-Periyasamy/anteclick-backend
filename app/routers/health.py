@@ -63,5 +63,6 @@ async def health_check(settings: Settings = Depends(get_settings)):
         "status": status,
         "database": "connected" if db_connected else "disconnected",
         "cache": "connected" if redis_connected else "disconnected",
+        "version": "1.0.0",
         "timestamp": datetime.now(timezone.utc).isoformat(),
     }

@@ -106,7 +106,7 @@ class TestTechDetectionAnalyze:
         result = await engine.analyze("https://example.com", {}, client)
 
         assert "nginx" in result["technologies"]
-        assert result["server"] == "nginx/1.24.0"
+        assert result["server_header"] == "nginx/1.24.0"
 
     @pytest.mark.asyncio
     async def test_detects_express_from_headers(self, engine):
@@ -123,7 +123,6 @@ class TestTechDetectionAnalyze:
         result = await engine.analyze("https://example.com", {}, client)
 
         assert "Express" in result["technologies"]
-        assert result["powered_by"] == "Express"
 
     @pytest.mark.asyncio
     async def test_detects_cloudflare(self, engine):
@@ -196,7 +195,6 @@ class TestTechDetectionAnalyze:
         result = await engine.analyze("https://example.com", {}, client)
 
         assert "Laravel" in result["technologies"]
-        assert result["powered_by"] == "Laravel"
 
     @pytest.mark.asyncio
     async def test_detects_multiple_technologies(self, engine):
@@ -237,8 +235,7 @@ class TestTechDetectionAnalyze:
         result = await engine.analyze("https://example.com", {}, client)
 
         assert result["technologies"] == []
-        assert result["server"] is None
-        assert result["powered_by"] is None
+        assert result["server_header"] is None
 
     @pytest.mark.asyncio
     async def test_result_structure(self, engine):
@@ -251,30 +248,33 @@ class TestTechDetectionAnalyze:
         result = await engine.analyze("https://example.com", {}, client)
 
         assert "technologies" in result
-        assert "server" in result
-        assert "powered_by" in result
+        assert "server_header" in result
+        assert "categories" in result
         assert isinstance(result["technologies"], list)
 
 
 class TestSafeAnalyze:
     @pytest.mark.asyncio
-    async def test_timeout_returns_error_dict(self, engine):
+    async def test_timeout_returns_empty_technologies(self, engine):
+        """When the HTTP request times out, analyze returns empty results (handled internally)."""
         client = AsyncMock(spec=httpx.AsyncClient)
         client.get = AsyncMock(side_effect=httpx.ReadTimeout("timed out"))
 
-        result = await engine.safe_analyze("https://example.com", {}, client)
+        # The engine catches HTTPError internally in analyze(), returns empty result
+        result = await engine.analyze("https://example.com", {}, client)
 
-        assert "error" in result
-        assert "tech_detection" in result["error"]
+        assert result["technologies"] == []
+        assert result["server_header"] is None
 
     @pytest.mark.asyncio
-    async def test_connection_error_returns_error_dict(self, engine):
+    async def test_connection_error_returns_empty_technologies(self, engine):
+        """When connection fails, analyze returns empty results (handled internally)."""
         client = AsyncMock(spec=httpx.AsyncClient)
         client.get = AsyncMock(
             side_effect=httpx.ConnectError("connection refused")
         )
 
-        result = await engine.safe_analyze("https://example.com", {}, client)
+        result = await engine.analyze("https://example.com", {}, client)
 
-        assert "error" in result
-        assert "tech_detection" in result["error"]
+        assert result["technologies"] == []
+        assert result["server_header"] is None

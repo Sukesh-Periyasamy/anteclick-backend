@@ -2,7 +2,7 @@
 
 from uuid import uuid4
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 
 from app.config import Settings, get_settings
 from app.models.request import AnalyzeRequest
@@ -186,7 +186,8 @@ async def get_orchestrator(
 
 @router.post("/analyze", response_model=AnalyzeResponse)
 async def analyze_url(
-    request: AnalyzeRequest,
+    request: Request,
+    body: AnalyzeRequest,
     background_tasks: BackgroundTasks,
     orchestrator: AnalysisOrchestrator = Depends(get_orchestrator),
     cache: CacheService = Depends(get_cache),
@@ -194,10 +195,11 @@ async def analyze_url(
 ):
     """Submit a URL for analysis.
 
+    Rate limited to 5 requests/minute per IP (enforced by app-level limiter).
     Returns a cached report immediately if one exists, otherwise creates a new
     analysis record and launches the full pipeline as a background task.
     """
-    url = str(request.url)
+    url = str(body.url)
 
     # Check cache first (SHA256 key lookup)
     cached = await cache.get(url)

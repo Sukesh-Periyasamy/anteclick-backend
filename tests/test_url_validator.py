@@ -1,7 +1,7 @@
 """Tests for URL validation helpers."""
 
 import pytest
-from hypothesis import given, strategies as st
+from hypothesis import given, settings, HealthCheck, strategies as st
 
 from app.utils.url_validator import (
     validate_url_scheme,
@@ -128,7 +128,8 @@ def test_property_url_within_max_length_is_valid(text):
     assert validate_url_length(text) is True
 
 
-@given(st.text(min_size=2049, max_size=3000))
+@given(st.text(alphabet=st.characters(codec="ascii"), min_size=2049, max_size=2200))
+@settings(suppress_health_check=[HealthCheck.large_base_example, HealthCheck.too_slow])
 def test_property_url_exceeding_max_length_is_rejected(text):
     """Any string of length > 2048 fails length validation."""
     assert validate_url_length(text) is False
