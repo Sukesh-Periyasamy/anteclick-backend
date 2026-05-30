@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: url-intelligence-engine
+    env: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: MONGODB_URL
+        sync: false
+      - key: REDIS_URL
+        sync: false
+      - key: VIRUSTOTAL_API_KEY
+        sync: false
+        required: false
+      - key: OPENAI_API_KEY
+        sync: false
+        required: false
+    dockerCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
